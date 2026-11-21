@@ -1,6 +1,9 @@
 package io.github.kotlinmania.windowssys
 
 import io.github.kotlinmania.rustlang.core.ptr.MutPtr
+import io.github.kotlinmania.rustlang.core.ptr.constptr.isNull
+import io.github.kotlinmania.rustlang.core.ptr.mutptr.castConst
+import io.github.kotlinmania.rustlang.core.ptr.mutptr.isNull
 import io.github.kotlinmania.windowssys.windows.win32.foundation.closeHandle
 import io.github.kotlinmania.windowssys.windows.win32.foundation.getLastError
 import io.github.kotlinmania.windowssys.windows.win32.foundation.setLastError

@@ -128,7 +128,11 @@ public final class FfiBuildSupport {
             task -> {
                 task.setGroup("verification");
                 task.setDescription("Extracts transitive host JNI shared libraries from jvmTestRuntimeClasspath JARs");
-                task.getRuntimeClasspath().from(project.getConfigurations().named("jvmTestRuntimeClasspath"));
+                org.gradle.api.artifacts.Configuration jvmTestRuntime =
+                    project.getConfigurations().findByName("jvmTestRuntimeClasspath");
+                if (jvmTestRuntime != null) {
+                    task.getRuntimeClasspath().from(jvmTestRuntime);
+                }
                 task.getHostSubpath().set(hostSubpath);
                 task.getOutputDirectory().set(project.getLayout().getBuildDirectory().dir("natives-deps"));
             }
@@ -139,7 +143,7 @@ public final class FfiBuildSupport {
             .configureEach(task -> {
                 task.dependsOn(extractTask);
                 String depsPath = project.getLayout().getBuildDirectory().dir("natives-deps").get().getAsFile().getAbsolutePath();
-                if (jvmFfiEnabled) {
+                if (jvmFfiEnabled && project.getTasks().getNames().contains("compile" + ffiName + "Jni")) {
                     task.dependsOn("compile" + ffiName + "Jni");
                     String localPath = project.getLayout().getBuildDirectory().dir("natives").get().getAsFile().getAbsolutePath();
                     task.systemProperty("java.library.path", localPath + File.pathSeparator + depsPath);
@@ -845,12 +849,7 @@ public final class FfiBuildSupport {
             }
         );
 
-        boolean hasJsTarget = project.getTasks().getNames().stream()
-            .anyMatch(name -> name.equals("compileKotlinJs") || name.startsWith("jsNodeTest"));
-        boolean hasWasmTarget = project.getTasks().getNames().stream()
-            .anyMatch(name -> name.startsWith("wasmJs") || name.startsWith("wasmWasi"));
-
-        if (hasJsTarget) {
+        if (hasJsTarget(project)) {
             TaskProvider<Copy> copyNodeFfi = project.getTasks().register(
                 "copyNode" + ffiName,
                 Copy.class,
@@ -870,7 +869,7 @@ public final class FfiBuildSupport {
                 .configureEach(t -> t.dependsOn(copyNodeFfi));
         }
 
-        if (hasWasmTarget) {
+        if (hasWasmTarget(project)) {
             TaskProvider<Copy> copyWasmNodeFfi = project.getTasks().register(
                 "copyWasmNode" + ffiName,
                 Copy.class,
@@ -891,8 +890,21 @@ public final class FfiBuildSupport {
         }
     }
 
+    private static boolean hasJsTarget(Project project) {
+        return project.getTasks().getNames().stream()
+            .anyMatch(name -> "compileKotlinJs".equals(name) || name.startsWith("jsNodeTest"));
+    }
+
+    private static boolean hasWasmTarget(Project project) {
+        return project.getTasks().getNames().stream()
+            .anyMatch(name -> name.startsWith("wasmJs") || name.startsWith("wasmWasi"));
+    }
+
     public static void configureIncludedBuildsFfi(Project project, boolean jvmFfiEnabled) {
         Project rootProject = project.getRootProject();
+        boolean hasJvmTest = project.getTasks().getNames().contains("jvmTest");
+        boolean jsEnabled = hasJsTarget(project);
+        boolean wasmEnabled = hasWasmTarget(project);
         List<String> extraJavaLibPaths = new ArrayList<>();
         if (jvmFfiEnabled) {
             extraJavaLibPaths.add(project.getLayout().getBuildDirectory().dir("natives").get().getAsFile().getAbsolutePath());
@@ -923,16 +935,12 @@ public final class FfiBuildSupport {
             String ibTaskPrefix = ibHasLibrarySubproject ? ":library" : "";
             String ibBuildPrefix = ibHasLibrarySubproject ? "library/build" : "build";
 
-            if (ibJvmFfi) {
+            if (ibJvmFfi && hasJvmTest) {
                 extraJavaLibPaths.add(new File(ib.getProjectDir(), ibBuildPrefix + "/natives").getAbsolutePath());
                 project.getTasks().named("jvmTest", Test.class, t -> t.dependsOn(ib.task(ibTaskPrefix + ":compile" + ibFfiName + "Jni")));
             }
             if (ibNapiFfi) {
-                boolean hasJsTarget = project.getTasks().getNames().stream()
-                    .anyMatch(name -> name.equals("compileKotlinJs") || name.startsWith("jsNodeTest"));
-                boolean hasWasmTarget = project.getTasks().getNames().stream()
-                    .anyMatch(name -> name.startsWith("wasmJs") || name.startsWith("wasmWasi"));
-                if (hasJsTarget) {
+                if (jsEnabled) {
                     TaskProvider<Copy> copyIbNode = project.getTasks().register(
                         "copyIncludedNode" + ibFfiName,
                         Copy.class,
@@ -951,7 +959,7 @@ public final class FfiBuildSupport {
                         .matching(t -> t.getName().startsWith("jsNodeTest"))
                         .configureEach(t -> t.dependsOn(copyIbNode));
                 }
-                if (hasWasmTarget) {
+                if (wasmEnabled) {
                     TaskProvider<Copy> copyIbWasmNode = project.getTasks().register(
                         "copyIncludedWasmNode" + ibFfiName,
                         Copy.class,
@@ -972,7 +980,7 @@ public final class FfiBuildSupport {
                 }
             }
         }
-        if (!extraJavaLibPaths.isEmpty()) {
+        if (!extraJavaLibPaths.isEmpty() && hasJvmTest) {
             String joined = String.join(File.pathSeparator, extraJavaLibPaths);
             project.getTasks().named("jvmTest", Test.class, t -> t.systemProperty("java.library.path", joined));
         }

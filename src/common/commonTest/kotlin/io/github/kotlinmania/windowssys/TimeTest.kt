@@ -1,6 +1,7 @@
 package io.github.kotlinmania.windowssys
 
 import io.github.kotlinmania.rustlang.core.ptr.ConstPtr
+import io.github.kotlinmania.rustlang.core.ptr.constptr.isNull
 import io.github.kotlinmania.windowssys.windows.win32.foundation.Systemtime
 import io.github.kotlinmania.windowssys.windows.win32.system.time.DynamicTimeZoneInformation
 import io.github.kotlinmania.windowssys.windows.win32.system.time.TIME_ZONE_ID_INVALID
