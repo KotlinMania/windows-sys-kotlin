@@ -1,5 +1,8 @@
 package io.github.kotlinmania.windowssys
 
+import io.github.kotlinmania.rustlang.core.ptr.constptr.isNull
+import io.github.kotlinmania.rustlang.core.ptr.mutptr.castConst
+import io.github.kotlinmania.rustlang.core.ptr.mutptr.isNull
 import io.github.kotlinmania.windowssys.windows.win32.system.environment.freeEnvironmentStringsW
 import io.github.kotlinmania.windowssys.windows.win32.system.environment.getCommandLineW
 import io.github.kotlinmania.windowssys.windows.win32.system.environment.getEnvironmentStringsW

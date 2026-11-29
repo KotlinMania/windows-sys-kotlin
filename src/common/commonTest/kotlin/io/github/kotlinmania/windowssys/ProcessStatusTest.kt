@@ -2,6 +2,7 @@ package io.github.kotlinmania.windowssys
 
 import io.github.kotlinmania.rustlang.core.ptr.ConstPtr
 import io.github.kotlinmania.rustlang.core.ptr.MutPtr
+import io.github.kotlinmania.rustlang.core.ptr.mutptr.isNull
 import io.github.kotlinmania.windowssys.windows.win32.system.processstatus.EnumPageFileInformation
 import io.github.kotlinmania.windowssys.windows.win32.system.processstatus.LIST_MODULES_32BIT
 import io.github.kotlinmania.windowssys.windows.win32.system.processstatus.LIST_MODULES_64BIT
