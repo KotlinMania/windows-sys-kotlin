@@ -7831,19 +7831,7 @@ JNIEXPORT jint JNICALL Java_io_github_kotlinmania_windowssys_windows_win32_stora
     (void)km_env;
     (void)km_clazz;
 #ifdef _WIN32
-    typedef int32_t (__stdcall *km_fn_t)(void*, void*, uint32_t, void*, void*);
-    static km_fn_t km_fn_ptr = NULL;
-    if (km_fn_ptr == NULL) {
-        HMODULE km_h_mod = LoadLibraryA("kernel32.dll");
-        if (km_h_mod != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_mod, "ReadFile");
-    }
-    int32_t km_res;
-    if (km_fn_ptr != NULL) {
-        km_res = km_fn_ptr((void*)(uintptr_t)hfile, (void*)(uintptr_t)lpbuffer, (uint32_t)nnumberofbytestoread, (void*)(uintptr_t)lpnumberofbytesread, (void*)(uintptr_t)lpoverlapped);
-    } else {
-        errno = ENOSYS;
-        km_res = -1;
-    }
+    int32_t km_res = (int32_t)ReadFile((HANDLE)(uintptr_t)hfile, (void*)(uintptr_t)lpbuffer, (DWORD)nnumberofbytestoread, (LPDWORD)(uintptr_t)lpnumberofbytesread, (LPOVERLAPPED)(uintptr_t)lpoverlapped);
 #else
     (void)hfile;
     (void)lpbuffer;
@@ -7851,7 +7839,7 @@ JNIEXPORT jint JNICALL Java_io_github_kotlinmania_windowssys_windows_win32_stora
     (void)lpnumberofbytesread;
     (void)lpoverlapped;
     errno = ENOSYS;
-    int32_t km_res = -1;
+    int32_t km_res = 0;
 #endif
     return (jint)km_res;
 }
@@ -9311,26 +9299,16 @@ JNIEXPORT jint JNICALL Java_io_github_kotlinmania_windowssys_windows_win32_stora
     (void)km_env;
     (void)km_clazz;
 #ifdef _WIN32
-    typedef int32_t (__stdcall *km_fn_t)(void*, int64_t, void*, uint32_t);
-    static km_fn_t km_fn_ptr = NULL;
-    if (km_fn_ptr == NULL) {
-        HMODULE km_h_mod = LoadLibraryA("kernel32.dll");
-        if (km_h_mod != NULL) km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_mod, "SetFilePointerEx");
-    }
-    int32_t km_res;
-    if (km_fn_ptr != NULL) {
-        km_res = km_fn_ptr((void*)(uintptr_t)hfile, (int64_t)lidistancetomove, (void*)(uintptr_t)lpnewfilepointer, (uint32_t)dwmovemethod);
-    } else {
-        errno = ENOSYS;
-        km_res = -1;
-    }
+    LARGE_INTEGER distance;
+    distance.QuadPart = (LONGLONG)lidistancetomove;
+    int32_t km_res = (int32_t)SetFilePointerEx((HANDLE)(uintptr_t)hfile, distance, (PLARGE_INTEGER)(uintptr_t)lpnewfilepointer, (DWORD)dwmovemethod);
 #else
     (void)hfile;
     (void)lidistancetomove;
     (void)lpnewfilepointer;
     (void)dwmovemethod;
     errno = ENOSYS;
-    int32_t km_res = -1;
+    int32_t km_res = 0;
 #endif
     return (jint)km_res;
 }

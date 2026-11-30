@@ -8550,19 +8550,7 @@ static Napi::Value windowssysWindowsWin32StorageFilesystemReadFile_napi(const Na
     void* lpnumberofbytesread = reinterpret_cast<void*>(static_cast<uintptr_t>(km_info.Length() > 3 ? km_napi_arg_u64(km_info[3]) : 0));
     void* lpoverlapped = reinterpret_cast<void*>(static_cast<uintptr_t>(km_info.Length() > 4 ? km_napi_arg_u64(km_info[4]) : 0));
 #ifdef _WIN32
-    typedef int32_t (__stdcall *km_fn_t)(void*, void*, uint32_t, void*, void*);
-    static km_fn_t km_fn_ptr = nullptr;
-    if (km_fn_ptr == nullptr) {
-        HMODULE km_h_mod = LoadLibraryA("kernel32.dll");
-        if (km_h_mod != nullptr) km_fn_ptr = reinterpret_cast<km_fn_t>(reinterpret_cast<void*>(GetProcAddress(km_h_mod, "ReadFile")));
-    }
-    int32_t km_res;
-    if (km_fn_ptr != nullptr) {
-        km_res = km_fn_ptr(hfile, lpbuffer, nnumberofbytestoread, lpnumberofbytesread, lpoverlapped);
-    } else {
-        errno = ENOSYS;
-        km_res = -1;
-    }
+    int32_t km_res = static_cast<int32_t>(ReadFile(hfile, lpbuffer, static_cast<DWORD>(nnumberofbytestoread), static_cast<LPDWORD>(lpnumberofbytesread), static_cast<LPOVERLAPPED>(lpoverlapped)));
 #else
     (void)hfile;
     (void)lpbuffer;
@@ -8570,7 +8558,7 @@ static Napi::Value windowssysWindowsWin32StorageFilesystemReadFile_napi(const Na
     (void)lpnumberofbytesread;
     (void)lpoverlapped;
     errno = ENOSYS;
-    int32_t km_res = -1;
+    int32_t km_res = 0;
 #endif
     return Napi::Number::New(km_env, static_cast<int32_t>(km_res));
 }
@@ -10169,26 +10157,16 @@ static Napi::Value windowssysWindowsWin32StorageFilesystemSetFilePointerEx_napi(
     void* lpnewfilepointer = reinterpret_cast<void*>(static_cast<uintptr_t>(km_info.Length() > 2 ? km_napi_arg_u64(km_info[2]) : 0));
     uint32_t dwmovemethod = static_cast<uint32_t>(km_info.Length() > 3 ? km_info[3].ToNumber().Int32Value() : 0);
 #ifdef _WIN32
-    typedef int32_t (__stdcall *km_fn_t)(void*, int64_t, void*, uint32_t);
-    static km_fn_t km_fn_ptr = nullptr;
-    if (km_fn_ptr == nullptr) {
-        HMODULE km_h_mod = LoadLibraryA("kernel32.dll");
-        if (km_h_mod != nullptr) km_fn_ptr = reinterpret_cast<km_fn_t>(reinterpret_cast<void*>(GetProcAddress(km_h_mod, "SetFilePointerEx")));
-    }
-    int32_t km_res;
-    if (km_fn_ptr != nullptr) {
-        km_res = km_fn_ptr(hfile, lidistancetomove, lpnewfilepointer, dwmovemethod);
-    } else {
-        errno = ENOSYS;
-        km_res = -1;
-    }
+    LARGE_INTEGER distance;
+    distance.QuadPart = lidistancetomove;
+    int32_t km_res = static_cast<int32_t>(SetFilePointerEx(hfile, distance, static_cast<PLARGE_INTEGER>(lpnewfilepointer), static_cast<DWORD>(dwmovemethod)));
 #else
     (void)hfile;
     (void)lidistancetomove;
     (void)lpnewfilepointer;
     (void)dwmovemethod;
     errno = ENOSYS;
-    int32_t km_res = -1;
+    int32_t km_res = 0;
 #endif
     return Napi::Number::New(km_env, static_cast<int32_t>(km_res));
 }
