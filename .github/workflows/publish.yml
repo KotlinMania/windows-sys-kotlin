@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: windows-sys-central-${{ github.ref }}
+  group: windows-sys-central-${{ github.ref }}${{ inputs.preflight_node_package && '-node-preflight' || '' }}
   cancel-in-progress: false
 
 env:
