@@ -62,6 +62,7 @@ jobs:
           import sys
           allowed = {
               b".github/workflows/publish.yml",
+              b".github/workflows/windows.yml",
               b".github/scripts/central-release.py",
               b".github/scripts/test-central-release.py",
               b"build.gradle.kts",
@@ -146,7 +147,7 @@ jobs:
           set -euo pipefail
           corepack enable
           corepack prepare yarn@1.22.22 --activate
-          ./gradlew buildNodeWindowssysRelease --no-configuration-cache --max-workers=2
+          ./gradlew buildNodeWindowssysRelease -Dorg.gradle.jvmargs=-Xmx8g --no-configuration-cache --max-workers=1
           node <<'JS'
           const assert = require('node:assert/strict');
           const addon = require('./src/js/node-windowssys/dist/build/Release/windowssys_native.node');
@@ -156,7 +157,7 @@ jobs:
       - if: matrix.publication == 'jvm'
         name: Verify the Windows JNI distribution
         shell: bash
-        run: ./gradlew verifyJniDistribution --no-configuration-cache --max-workers=2
+        run: ./gradlew verifyJniDistribution -Dorg.gradle.jvmargs=-Xmx8g --no-configuration-cache --max-workers=1
       - name: Stage the selected publication and no others
         shell: bash
         run: |
@@ -164,7 +165,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$RELEASE_HEAD"
           ./gradlew prepareCentralPublicationShard \
             "-Pproject.central.publications=$CENTRAL_PUBLICATION" \
-            --no-configuration-cache --max-workers=2
+            -Dorg.gradle.jvmargs=-Xmx8g --no-configuration-cache --max-workers=1
           python .github/scripts/central-release.py manifest \
             --shard build/central-shard --head "$RELEASE_HEAD" \
             --name "$CENTRAL_NAME" --version "$RELEASE_VERSION" \
@@ -190,6 +191,17 @@ jobs:
               assert data[:2] == b"MZ" and data[pe:pe + 4] == b"PE\0\0"
               assert unpack_from("<H", data, pe + 4)[0] == 0x8664, "JNI DLL is not x86-64"
           PY
+      - name: Print JVM crash reason
+        if: failure() && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP -Filter 'hs_err_pid*.log' -File -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Write-Host "JVM crash log: $($_.Name)"
+              Get-Content $_.FullName -TotalCount 30 |
+                Select-String 'insufficient memory|memory allocation|EXCEPTION_|SIG[A-Z]+|Problematic frame'
+            }
+
       - uses: actions/upload-artifact@v7
         with:
           name: central-shard-${{ needs.release-identity.outputs.head }}-${{ matrix.publication }}
