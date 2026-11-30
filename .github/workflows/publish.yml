@@ -63,6 +63,8 @@ jobs:
           allowed = {
               b".github/workflows/publish.yml",
               b".github/workflows/windows.yml",
+              b".github/workflows/jvm.yml",
+              b".github/workflows/js.yml",
               b".github/scripts/central-release.py",
               b".github/scripts/test-central-release.py",
               b"build.gradle.kts",
