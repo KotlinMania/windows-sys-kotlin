@@ -24,6 +24,14 @@ dependencies {
 }
 ```
 
+### Seeking and reading on Windows
+
+The Win32 filesystem package exposes `setFilePointerEx` and `readFile`.
+Pass a byte offset as a Kotlin `Long` and check each call for a nonzero
+return value. For synchronous reads, pass a null overlapped pointer and
+inspect the bytes-read output: a successful call may return fewer bytes
+than requested. See the [changelog](CHANGELOG.md).
+
 ### Building
 
 ```bash

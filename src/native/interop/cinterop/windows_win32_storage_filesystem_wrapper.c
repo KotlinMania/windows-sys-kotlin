@@ -6982,19 +6982,7 @@ uint32_t windowssysWindowsWin32StorageFilesystemReadEncryptedFileRaw(void* pfexp
 
 int32_t windowssysWindowsWin32StorageFilesystemReadFile(void* hfile, void* lpbuffer, uint32_t nnumberofbytestoread, void* lpnumberofbytesread, void* lpoverlapped) {
 #ifdef _WIN32
-    typedef int32_t (__stdcall *km_fn_t)(void*, void*, uint32_t, void*, void*);
-    static km_fn_t km_fn_ptr = NULL;
-    if (km_fn_ptr == NULL) {
-        HMODULE km_h_mod = LoadLibraryA("kernel32.dll");
-        if (km_h_mod != NULL) {
-            km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_mod, "ReadFile");
-        }
-    }
-    if (km_fn_ptr != NULL) {
-        return km_fn_ptr(hfile, lpbuffer, nnumberofbytestoread, lpnumberofbytesread, lpoverlapped);
-    }
-    errno = ENOSYS;
-    return -1;
+    return (int32_t)ReadFile((HANDLE)hfile, lpbuffer, (DWORD)nnumberofbytestoread, (LPDWORD)lpnumberofbytesread, (LPOVERLAPPED)lpoverlapped);
 #else
     (void)hfile;
     (void)lpbuffer;
@@ -7002,7 +6990,7 @@ int32_t windowssysWindowsWin32StorageFilesystemReadFile(void* hfile, void* lpbuf
     (void)lpnumberofbytesread;
     (void)lpoverlapped;
     errno = ENOSYS;
-    return -1;
+    return 0;
 #endif
 }
 
@@ -8306,26 +8294,16 @@ uint32_t windowssysWindowsWin32StorageFilesystemSetFilePointer(void* hfile, int3
 
 int32_t windowssysWindowsWin32StorageFilesystemSetFilePointerEx(void* hfile, int64_t lidistancetomove, void* lpnewfilepointer, uint32_t dwmovemethod) {
 #ifdef _WIN32
-    typedef int32_t (__stdcall *km_fn_t)(void*, int64_t, void*, uint32_t);
-    static km_fn_t km_fn_ptr = NULL;
-    if (km_fn_ptr == NULL) {
-        HMODULE km_h_mod = LoadLibraryA("kernel32.dll");
-        if (km_h_mod != NULL) {
-            km_fn_ptr = (km_fn_t)(void*)GetProcAddress(km_h_mod, "SetFilePointerEx");
-        }
-    }
-    if (km_fn_ptr != NULL) {
-        return km_fn_ptr(hfile, lidistancetomove, lpnewfilepointer, dwmovemethod);
-    }
-    errno = ENOSYS;
-    return -1;
+    LARGE_INTEGER distance;
+    distance.QuadPart = lidistancetomove;
+    return (int32_t)SetFilePointerEx((HANDLE)hfile, distance, (PLARGE_INTEGER)lpnewfilepointer, (DWORD)dwmovemethod);
 #else
     (void)hfile;
     (void)lidistancetomove;
     (void)lpnewfilepointer;
     (void)dwmovemethod;
     errno = ENOSYS;
-    return -1;
+    return 0;
 #endif
 }
 
