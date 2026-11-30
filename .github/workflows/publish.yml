@@ -54,12 +54,21 @@ jobs:
           npm --version
           yarn --version
 
+      - name: Ensure MinGW cross-build tools
+        run: |
+          if ! command -v clang >/dev/null || ! command -v llvm-ar >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends clang llvm
+          fi
+          clang --version
+          llvm-ar --version
+
       - name: Build (dry run)
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish }}
-        # Keep workflow_dispatch safe (no publishing), verify POMs & full build.
+        # Exercise the Linux MinGW wrapper path before publication; no artifacts are uploaded.
         env:
           ORG_GRADLE_PROJECT_kotlin_js_yarn_download: "false"
-        run: ./gradlew checkPublicationPoms --no-configuration-cache
+        run: ./gradlew compileWindowssysWrapperDebugForMingwX64 checkPublicationPoms --no-configuration-cache
 
       - name: Publish to Maven Central
         if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}

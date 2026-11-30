@@ -1288,7 +1288,7 @@ public final class FfiBuildSupport {
             return false;
         } else if (konanTargetName.startsWith("mingw")) {
             File mingwSysroot = ensureKonanDependency(project, "msys2-mingw-w64-x86_64-2", konanDataDir, konanDeps, execOps);
-            if ((isWindows && mingwSysroot.exists()) || isMac) {
+            if (mingwSysroot.isDirectory() && (isWindows || isMac || isLinux)) {
                 if (isMac) {
                     File ndkDirectory = ensureKonanDependency(
                         project, "target-toolchain-2-osx-android_ndk", konanDataDir, konanDeps, execOps
@@ -1367,6 +1367,8 @@ public final class FfiBuildSupport {
                 File mingwSysroot = ensureKonanDependency(project, "msys2-mingw-w64-x86_64-2", konanDataDir, konanDeps, execOps);
                 File arExe = new File(mingwSysroot, "bin/ar.exe");
                 cmd.addAll(List.of(arExe.exists() ? arExe.getAbsolutePath() : "ar", "rcs", archiveFile.getAbsolutePath()));
+            } else if (isLinux) {
+                cmd.addAll(List.of("llvm-ar", "rcs", archiveFile.getAbsolutePath()));
             } else {
                 File ndkDirectory = ensureKonanDependency(
                     project, "target-toolchain-2-osx-android_ndk", konanDataDir, konanDeps, execOps
