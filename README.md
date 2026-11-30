@@ -24,6 +24,27 @@ dependencies {
 }
 ```
 
+### Kotlin/JS on Windows Node.js
+
+The Maven JS KLIB contains Kotlin bindings, not the native Node addon.
+Windows x64 Node.js 24 or newer needs the matching
+`@kotlinmania/windowssys-native-bindings` npm package **as an explicit
+dependency** in the Windows Node consumer. The npm package supplies a
+prebuilt `.node` file; no compiler should be needed on the consumer.
+
+Add the same released version of the npm package and the Maven module
+in the consumer's `jsMain` dependencies:
+
+```kotlin
+implementation("io.github.kotlinmania:windows-sys-kotlin:<version>")
+implementation(npm("@kotlinmania/windowssys-native-bindings", "<version>"))
+```
+
+Do not add this platform-specific npm dependency to a browser build.
+A CI dry run produces an installable npm tarball, not a registry release.
+Verify availability of the exact npm version before using it with a
+Maven release.
+
 ### Seeking and reading on Windows
 
 The Win32 filesystem package exposes `setFilePointerEx` and `readFile`.

@@ -142,11 +142,22 @@ jobs:
       - name: Build JVM target and platform JNI bindings (mingwX64)
         if: ${{ (inputs.phase || 'build-and-test') != 'test-only' }}
         shell: bash
-        run: ./gradlew jvmMainClasses jvmTestClasses jvmJar --no-configuration-cache
+        run: ./gradlew jvmMainClasses jvmTestClasses jvmJar "-Dorg.gradle.jvmargs=-Xmx8g" "-Pkotlin.daemon.jvmargs=-Xmx4g" --max-workers=1 --no-configuration-cache --info
       - name: Test JVM target and platform JNI bindings (mingwX64)
         if: ${{ (inputs.phase || 'build-and-test') != 'build-only' }}
         shell: bash
-        run: ./gradlew jvmTest --no-configuration-cache
+        run: ./gradlew jvmTest "-Dorg.gradle.jvmargs=-Xmx8g" "-Pkotlin.daemon.jvmargs=-Xmx4g" --max-workers=1 --no-configuration-cache
+      - name: Print JVM crash reason
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP -Filter 'hs_err_pid*.log' -File -ErrorAction SilentlyContinue |
+            ForEach-Object {
+              Write-Host "JVM crash log: $($_.Name)"
+              Get-Content $_.FullName -TotalCount 30 |
+                Select-String 'insufficient memory|memory allocation|EXCEPTION_|SIG[A-Z]+|Problematic frame'
+            }
+
       - name: Upload test reports (JVM - mingwX64)
         if: success() || failure()
         uses: actions/upload-artifact@v7

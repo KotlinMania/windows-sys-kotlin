@@ -521,7 +521,16 @@ public final class NodeFfiBuilder {
                 if (asm) {
                     command.addAll(List.of("/nologo", "/c"));
                 } else {
-                    command.addAll(List.of("/nologo", "/c", "/utf-8", isDebug ? "/Od" : "/O2", "/MD", "/W3", cpp ? "/TP" : "/TC"));
+                    command.addAll(List.of("/nologo", "/c", "/utf-8", isDebug ? "/Od" : "/O2", "/W3", cpp ? "/TP" : "/TC"));
+                    // A package shipping its own addon can select the static CRT in binding.gyp.
+                    // Do not emit conflicting /MD and /MT switches.
+                    List<String> crt = new ArrayList<>(option(target, "cflags"));
+                    crt.addAll(option(target, cpp ? "cflags_cc" : "cflags_c"));
+                    long runtimeFlags = crt.stream().filter(flag -> flag.matches("/M[DT]d?")).count();
+                    if (runtimeFlags > 1) {
+                        throw new IllegalArgumentException("Multiple MSVC runtime flags for " + source);
+                    }
+                    if (runtimeFlags == 0) command.add("/MD");
                 }
                 if (isDebug) command.add("/Z7");
                 if (cpp) {
