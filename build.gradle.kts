@@ -2117,7 +2117,7 @@ val publicationCheck =
     }
 
 tasks.withType<AbstractPublishToMaven>().configureEach {
-    dependsOn(publicationCheck)
+    if (!CentralPortalSupport.isSelectedShardTask(project, name)) dependsOn(publicationCheck)
 }
 
 tasks.register("classes") {
