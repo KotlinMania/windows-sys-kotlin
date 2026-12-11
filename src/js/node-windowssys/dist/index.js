@@ -1,12 +1,42 @@
-try {
-    module.exports = require('./build/Release/windowssys_native.node');
-} catch (err) {
-    try {
-        module.exports = require('./build/Debug/windowssys_native.node');
-    } catch (err2) {
-        throw new Error(
-            'Could not load windowssys_native addon. ' +
-            'Original error: ' + err.message + ' | Debug error: ' + err2.message
-        );
+const platformMap = { darwin: 'macos', linux: 'linux', win32: 'windows' };
+const archMap = { arm64: 'aarch64', x64: 'x86_64' };
+const hostSlug =
+    platformMap[process.platform] && archMap[process.arch]
+        ? `${platformMap[process.platform]}-${archMap[process.arch]}`
+        : null;
+const preferDebug =
+    process.env.KOTLINMANIA_FFI_DEBUG === '1' ||
+    String(process.env.KOTLINMANIA_FFI_DEBUG || '').toLowerCase() === 'true';
+
+const candidates = [];
+if (hostSlug) {
+    if (preferDebug) {
+        candidates.push(`./prebuilds/${hostSlug}/debug/windowssys_native.node`);
+        candidates.push(`./prebuilds/${hostSlug}/windowssys_native.node`);
+    } else {
+        candidates.push(`./prebuilds/${hostSlug}/windowssys_native.node`);
+        candidates.push(`./prebuilds/${hostSlug}/debug/windowssys_native.node`);
     }
 }
+if (preferDebug) {
+    candidates.push('./build/Debug/windowssys_native.node');
+    candidates.push('./build/Release/windowssys_native.node');
+} else {
+    candidates.push('./build/Release/windowssys_native.node');
+    candidates.push('./build/Debug/windowssys_native.node');
+}
+
+let loaded = null;
+const errors = [];
+for (const candidate of candidates) {
+    try {
+        loaded = require(candidate);
+        break;
+    } catch (err) {
+        errors.push(`${candidate}: ${err.message}`);
+    }
+}
+if (!loaded) {
+    throw new Error('Could not load windowssys_native.node addon:\n' + errors.join('\n'));
+}
+module.exports = loaded;
