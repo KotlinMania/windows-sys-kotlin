@@ -1,6 +1,6 @@
 # port-lint Proposed Changes
 
-**Generated:** 2026-11-29
+**Generated:** 2026-12-10
 **Source:** tmp/windows-sys/src
 **Target:** src/common/commonMain/kotlin/io/github/kotlinmania/windowssys
 
